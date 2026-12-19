@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Stock Grouping Automation</title>
+<title>Store Stock Ageing Report</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -202,7 +202,7 @@ select,input[type=text],input[type=number],input[type=date]{padding:5px 8px;bord
 </aside>
 <main>
  <div class="masthead"><img class="logo-l" id="logoL" alt="OTTO"><h1 class="company" id="co1"></h1><img class="logo-r" id="logoR" alt="C&amp;B Consulting &amp; Beyond"></div>
- <div class="report-title">Stock Ageing Report</div>
+ <div class="report-title">Store Stock Ageing Report</div>
  <header><div class="filters"><label>Ageing as on<input type="date" id="asOn"></label><span class="info" id="asNote"></span></div></header>
  <p class="compare">Drop the Stock Ageing Detail Report. Filtering, grouping, age slabs and highlights then run on their own.</p>
  <section id="v1">
@@ -221,7 +221,7 @@ select,input[type=text],input[type=number],input[type=date]{padding:5px 8px;bord
    <div class="sec-title">Summary<small>Totals for the filtered report</small></div>
    <div class="tiles" id="cards"></div><p class="note" id="msg"></p>
    <div class="sec-title">What the report says<small>Plain-language points</small></div><div class="card"><ul class="ins" id="ins"></ul></div>
-   <div class="sec-title">Stock ageing report<small>Department by days</small></div><div id="rep"></div>
+   <div class="sec-title">Store stock ageing report<small>Department by days</small></div><div id="rep"></div>
    <div class="sec-title">What to fix first<small>Grouping items that need action</small></div><div class="card"><ul class="ins" id="todo"></ul></div>
   </div>
  </section>
@@ -433,7 +433,7 @@ function wf(){
 drawSets();wf();drawEd();renderSlab();
 const nfmt=v=>Math.round(v).toLocaleString('en-IN'),lfmt=v=>v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}),pfmt=v=>Math.round(v*100)+'%';
 const fcell=(k,v)=>!v||!isFinite(v)?'-':k=='q'?nfmt(v):k=='v'?lfmt(v):pfmt(v);
-const repTitle=()=>((R&&R.rcfg&&R.rcfg.prefix)||'STOCK AGEING REPORT')+' AS ON '+dmy(asOn()).replace(/-/g,'/');
+const repTitle=()=>((R&&R.rcfg&&R.rcfg.prefix)||'STORE STOCK AGEING REPORT')+' AS ON '+dmy(asOn()).replace(/-/g,'/');
 function repData(){
  const Q=R.pc[4],C=R.pc[5],names=SL.map(x=>x.n),src=R.out.filter(o=>!(o['New Slab']==='Not Applicable'&&num(o[Q])<=0)),present=[...new Set(src.map(o=>o['New Slab']))],extra=present.filter(n=>!names.includes(n)&&n!=='Not Applicable');
  const keys=names.concat(extra,present.includes('Not Applicable')?['Not Applicable']:[]),labs=keys.map(k=>k==='Not Applicable'?'Blank':k.replace(/ days$/,'')),map=new Map();
