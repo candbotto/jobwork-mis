@@ -4,7 +4,16 @@ Shirt and Trouser jobwork MIS (C&B theme). Live link: https://candbotto.github.i
 
 Data refreshes live from the two Google Sheets when they are shared as "Anyone with the link – Viewer".
 
-## Security notes
+## FG Stock Ageing Report
+
+Open fg-stock-ageing.html, or https://candbotto.github.io/jobwork-mis/fg-stock-ageing.html
+
+## Store Stock Ageing Report
+
+Drop the Stock Ageing Detail Report (.xlsx). Filtering, grouping, age slabs and highlights run in the browser; downloads in Excel, PDF and PPT.
+Open store-stock-ageing.html, or https://candbotto.github.io/jobwork-mis/store-stock-ageing.html
+
+## Security notes (index.html)
 - Static site: no server, no login, no cookies, no forms.
 - Content-Security-Policy limits scripts to this page (hash-pinned) and the `lib/` folder; data may only be fetched from Google Sheets.
 - Export libraries in `lib/` (JSZip 3.10.1, pdf-lib 1.17.1, PptxGenJS 4.0.1) are checked with SHA-384 Subresource Integrity; jsDelivr is used only as a checked fallback.
