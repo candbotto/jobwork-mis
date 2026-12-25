@@ -16,7 +16,7 @@ Open store-stock-ageing.html, or https://candbotto.github.io/jobwork-mis/store-s
 ## Admin Reports
 
 Scrap Movement, Scrap Inward, Boiler, Genset, Canteen and Transport MIS in one page (C&B theme), with Excel, PDF, PowerPoint and CSV downloads, and a separate MIS Download (month, year to date, last year).
-Open admin-mis.html, or https://candbotto.github.io/jobwork-mis/admin-mis.html (admin-reports.html forwards there)
+Open https://candbotto.github.io/jobwork-mis/admin-mis/ (the older admin-mis.html and admin-reports.html forward there). The summary PDF has 2 pages; its Read more links open the matching part of the page.
 Each sheet is read live when it is shared as "Anyone with the link – Viewer"; otherwise the saved copy inside the page is shown. E-mail ids, fuel card numbers, driver names, repair descriptions, bill photos and ledger remarks are not stored in the page or shown.
 
 ## Security notes (index.html)
