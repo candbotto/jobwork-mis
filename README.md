@@ -13,6 +13,12 @@ Open fg-stock-ageing.html, or https://candbotto.github.io/jobwork-mis/fg-stock-a
 Drop the Stock Ageing Detail Report (.xlsx). Filtering, grouping, age slabs and highlights run in the browser; downloads in Excel, PDF and PPT.
 Open store-stock-ageing.html, or https://candbotto.github.io/jobwork-mis/store-stock-ageing.html
 
+## Admin Reports
+
+Scrap Movement, Scrap Inward, Boiler MIS and Genset MIS in one page (C&B theme), with Excel, PDF, PowerPoint and CSV downloads.
+Open admin-reports.html, or https://candbotto.github.io/jobwork-mis/admin-reports.html
+Each sheet is read live when it is shared as "Anyone with the link – Viewer"; otherwise the saved copy inside the page is shown. E-mail ids, fuel card numbers, bill photos and ledger remarks are not read or stored.
+
 ## Security notes (index.html)
 - Static site: no server, no login, no cookies, no forms.
 - Content-Security-Policy limits scripts to this page (hash-pinned) and the `lib/` folder; data may only be fetched from Google Sheets.
