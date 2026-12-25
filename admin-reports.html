@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-HaCur7LQP+NatHD797sohgxC1R4wEKL64TNh+ZJfTIk=' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src https://docs.google.com https://*.googleusercontent.com data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self' blob:; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-y9w4DnKzmAHs6rdkiyoOW9m1araXWiK84aS6kH39jxE=' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src https://docs.google.com https://*.googleusercontent.com data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self' blob:; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b2014">
@@ -433,7 +433,7 @@ const LOGOS = { otto: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAhUAAAIVCAY
 /* ================= CONFIG =================
    One page, four admin reports. Every tab below is read live from its Google Sheet.
    A sheet is readable when it is shared as "Anyone with the link - Viewer"; until then the saved copy is shown.
-   sel   : only these columns are asked for (e-mail ids, fuel card no., bill photos and ledger remarks are never read).
+   sel   : only these columns are used (e-mail ids, fuel card no., bill photos and ledger remarks are not kept or shown).
    REFRESH_MIN : fresh data every N minutes while the page is open (and on every open / reload). */
 const CONFIG = {
   REFRESH_MIN: 10, SNAP_AT: "25-Dec-2026", WOOD_RATE: 8350,
@@ -529,18 +529,32 @@ function tabUrl(k) {
   const t = CONFIG.TABS[k], q = t.raw ? "" : "&tq=" + encodeURIComponent("select " + t.sel + (t.where ? " where " + t.where : ""));
   return `https://docs.google.com/spreadsheets/d/${t.id}/gviz/tq?tqx=out:csv&headers=${t.raw ? 0 : 1}&gid=${t.gid}&range=${t.range}${q}&_=${Date.now()}`;
 }
-async function fetchTab(k) {
-  const t = CONFIG.TABS[k], ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 25000);
-  let txt;
-  try { const res = await fetch(tabUrl(k), { cache: "no-store", signal: ctl.signal }); if (!res.ok) throw new Error("HTTP " + res.status); txt = await res.text(); }
+/* a filter left on in the sheet hides rows from the first address; the export address still gives every row */
+function exportUrl(k) { const t = CONFIG.TABS[k]; return `https://docs.google.com/spreadsheets/d/${t.id}/export?format=csv&gid=${t.gid}&range=${t.range}&_=${Date.now()}`; }
+async function getText(url) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 30000); let txt;
+  try { const res = await fetch(url, { cache: "no-store", signal: ctl.signal }); if (!res.ok) throw new Error("HTTP " + res.status); txt = await res.text(); }
   catch (e) { throw new Error(/HTTP/.test(e.message) ? e.message : "not shared, or no internet"); } finally { clearTimeout(to); }
-  if (/^\s*</.test(txt)) throw new Error("not shared");
-  const rows = parseCSV(txt);
-  if (t.raw) { if (!rows.length || !rows[0].some(x => num(x) > 0)) throw new Error("rate cell is empty"); return [["Label", "", "Rate"], ...rows]; }
-  if (rows.length < 2) throw new Error("no rows");
+  if (/^\s*</.test(txt)) throw new Error("not shared"); return txt;
+}
+/* a row counts only when its key columns are filled, the same rule as the saved copy */
+const KEYCOL = { sales: ["Vehicle No", "Scrap Type"], fuel: ["DATE"] };
+function readRows(k, txt) {
+  const rows = parseCSV(txt); if (rows.length < 2) throw new Error("no rows");
   const H = rows[0].map(normHead), want = SNAP[k][0], idx = want.map(w => H.indexOf(w)), miss = want.filter((w, i) => idx[i] < 0);
   if (miss.length) throw new Error("column not found – " + miss.join(", "));
-  return [want, ...rows.slice(1).filter(r => r.some(x => String(x).trim())).map(r => idx.map(i => String(r[i] ?? "").trim()))];
+  const key = (KEYCOL[k] || [want[0]]).map(n => want.indexOf(n));
+  return [want, ...rows.slice(1).map(r => idx.map(i => String(r[i] ?? "").trim())).filter(r => key.some(i => r[i]))];
+}
+async function fetchTab(k) {
+  const t = CONFIG.TABS[k], txt = await getText(tabUrl(k));
+  if (t.raw) { const rows = parseCSV(txt); if (!rows.length || !rows[0].some(x => num(x) > 0)) throw new Error("rate cell is empty"); return [["Label", "", "Rate"], ...rows]; }
+  const enough = r => r.length >= SNAP[k].length * 0.95; let rows = null;
+  try { rows = readRows(k, txt); } catch (e) { if (!/no rows/.test(e.message)) throw e; }
+  if (rows && enough(rows)) return rows;
+  try { rows = readRows(k, await getText(exportUrl(k))); } catch (e) { throw new Error("a filter is on in the sheet, so rows are hidden"); }
+  if (!enough(rows)) throw new Error("a filter is on in the sheet, so rows are hidden");
+  return rows;
 }
 let FIRST = true, LOADING = false;
 async function loadData(manual) {
@@ -553,7 +567,7 @@ async function loadData(manual) {
   }));
   LOADING = false; $("#btnRefresh").disabled = false; FIRST = false;
   BASE = buildBase(); fillFilters(); renderAll();
-  if (manual) { const bad = [...new Set(Object.keys(SOURCE).filter(k => SOURCE[k].note).map(k => CONFIG.TABS[k].sheet))]; toast(bad.length ? "Could not read live: " + bad.join(", ") + ". Share the sheet as “Anyone with the link – Viewer”." : "All sheets refreshed", bad.length ? 8000 : 2500); }
+  if (manual) { const bad = [...new Set(Object.keys(SOURCE).filter(k => SOURCE[k].note).map(k => CONFIG.TABS[k].sheet))]; toast(bad.length ? "Could not read live: " + bad.join(", ") + ". See How it is calculated → Where the numbers come from." : "All sheets refreshed", bad.length ? 8000 : 2500); }
 }
 function toast(msg, ms = 5000) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms); }
 

@@ -17,7 +17,7 @@ Open store-stock-ageing.html, or https://candbotto.github.io/jobwork-mis/store-s
 
 Scrap Movement, Scrap Inward, Boiler MIS and Genset MIS in one page (C&B theme), with Excel, PDF, PowerPoint and CSV downloads.
 Open admin-reports.html, or https://candbotto.github.io/jobwork-mis/admin-reports.html
-Each sheet is read live when it is shared as "Anyone with the link – Viewer"; otherwise the saved copy inside the page is shown. E-mail ids, fuel card numbers, bill photos and ledger remarks are not read or stored.
+Each sheet is read live when it is shared as "Anyone with the link – Viewer"; otherwise the saved copy inside the page is shown. E-mail ids, fuel card numbers, bill photos and ledger remarks are not stored in the page or shown.
 
 ## Security notes (index.html)
 - Static site: no server, no login, no cookies, no forms.
