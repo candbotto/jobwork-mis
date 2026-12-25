@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-d6hFCvBvtm1ea0SLYEO5OtWoV5wCHzBzjFFL7ScsT78=' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src https://docs.google.com https://*.googleusercontent.com data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self' blob:; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-5R3h7W2jOH1yCicgomcOccmXoeOzdGE+NpNyiBeF4r8=' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src https://docs.google.com https://*.googleusercontent.com data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self' blob:; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b2014">
@@ -1408,7 +1408,7 @@ function renderBlocks(el, blocks) {
   el.style.minHeight = "";
   $$("[data-more]", el).forEach(x => x.onclick = () => { const k = x.dataset.more; MR.open.has(k) ? MR.open.delete(k) : MR.open.add(k); renderAll(); $("#more-" + k)?.focus({ preventScroll: true }); });
   $$("[data-moreall]", el).forEach(x => x.onclick = () => { MR.open = new Set(x.dataset.moreall ? x.dataset.moreall.split(",") : []); renderAll(); });
-  if (MR.goto && CUR === "report") { const t = $("#more-" + MR.goto); if (!LOADING) MR.goto = null; if (t) requestAnimationFrame(() => scrollTo(0, t.getBoundingClientRect().top + scrollY - 12)); }
+  if (MR.goto && CUR === "report") { const t = $("#more-" + MR.goto); if (!LOADING) MR.goto = null; if (t) requestAnimationFrame(() => scrollTo(0, t.getBoundingClientRect().top + scrollY - 60)); }
   $$("[data-rep]", el).forEach(x => x.onchange = () => { MR.mk = +x.value; $("#misMk").innerHTML = monthOpts(); renderAll(); });
   $$("[data-mis]", el).forEach(x => x.onclick = () => misDownload(x.dataset.mis, x));
   $$("[data-go-prod]", el).forEach(c => { c.onclick = () => setProduct(c.dataset.goProd, "overview"); c.onkeydown = e => { if (e.key === "Enter") c.onclick(); }; });
