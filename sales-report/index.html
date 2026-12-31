@@ -55,12 +55,18 @@ th:first-child,td:first-child,.l{text-align:left!important}.t td{background:var(
 <main id="rep" hidden></main>
 <style>#edit{background:#fff4dd;padding:20px 0 28px}#edit form{display:grid;gap:8px;margin-top:6px}#edit textarea{width:100%;min-height:84px;padding:10px;border:1px solid var(--grey);border-radius:6px;background:#fff}
 #edit .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#target{width:110px;min-height:44px;padding:8px;border:1px solid var(--grey);border-radius:6px;background:#fff}</style>
+<style>#more{max-width:1000px;margin:auto;padding:8px 16px 32px}#more .bar{padding:12px 0}#q{min-height:44px;padding:8px 12px;border:1px solid var(--grey);border-radius:6px;flex:1;min-width:160px}
+#mt th{padding:0}#mt th button{width:100%;border:0;border-radius:0;background:none;color:#fff;text-align:inherit;font-weight:700;padding:8px 9px}#mt th button:hover{background:#333}#mt td{white-space:nowrap}#mt td:first-child{white-space:normal;min-width:150px}
+#mt td i{display:inline-block;height:12px;background:#85200c;margin-right:6px;vertical-align:middle}.db{display:flex;align-items:flex-end;gap:4px;height:230px;min-width:760px}.db div{flex:1;text-align:center;font-size:13px}.db i{display:block;background:#666;margin:0 1px}.db .top i{background:#ff9900}</style>
+<section id="more" hidden><h2>More details</h2><p>Only you can see this part. It is not in the team link.</p>
+<div class="bar" role="group" aria-label="Details"><button class="tab" data-g="agent">Agent</button><button class="tab" data-g="state">State</button><button class="tab" data-g="dept">Department</button><button class="tab" data-g="day">Day wise</button><input id="q" type="search" placeholder="Search a name" aria-label="Search a name"></div>
+<p class="short" id="mi"></p><div class="scroll" id="mt" style="margin-top:14px"></div><button id="all" style="margin-top:12px"></button></section>
 <section id="edit" hidden><div class="wrap"><h2 id="eh">Your own reason</h2><p>The reason in the report is made from the figures. If you know the real reason (festival, offer, stock), write it here.</p>
 <form id="nf"><textarea id="note" aria-labelledby="eh"></textarea><div class="row"><button>Save reason</button><label for="target">Year target (₹ Cr)</label><input id="target" type="number" min="1" step="1"><button type="button" id="st">Save target</button><span id="saved" role="status"></span></div></form></div></section>
 <div class="wrap own" style="padding-top:18px;padding-bottom:28px" hidden><p>Everyone with the report link sees the months, reasons and target you save here. Keep a backup now and then.</p>
 <div class="bar"><button id="bs">Save backup</button><button id="bl">Load backup</button><input type="file" id="bf" accept=".json" hidden aria-label="Backup file"><span id="bm" role="status"></span></div>
 </div>
-<script src="store.js?v=7"></script>
+<script src="store.js?v=8"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>{
@@ -68,6 +74,7 @@ const LOGO='logo.png';
 const SITES={'CG FASHIONS':'CG Fashions','OTTO CLOTHING PVT LTD (FACTORY)':'Factory','OTTO JUNIORS':'Otto Juniors','OTTO FASHIONS':'Otto Fashions','OTTO ESSENTIALS':'Otto Essentials','OTTO CLOTHING PVT LTD (THANDALAM WH)':'Thandalam WH'};
 // same section mapping as the Help sheet of Sales MIS
 const SECS={'SHIRT':'Shirt','BOYS':'Shirt','TROUSER':'Trouser','T SHIRT':'T Shirt','ESSENTIAL':'Essential','ESSENTIAL[ATK]':'Essential','ESSENTIAL[TN]':'Essential','INNER WEAR':'Essential','ACTIVE WEAR':'Essential','ETHNIC WEAR':'Ethnic Wear','FORMAL SUIT':'Ethnic Wear','SPORTS WEAR':'Sports Wear'};
+const OPT=['AGENT NAME','DESTINATION STATE','CUSTOMER NAME'];let xo=[];
 const COLS=['SOURCE SITE','SECTION','INVOICE TYPE','INVOICE DATE','INVOICE QTY','INVOICE GROSS AMT','DEPARTMENT','CATEGORY5','INVOICE NO'];
 const HEAD=['Source Site','SECTION','DEPARTMENT','Category5','Invoice Type','Invoice Date','Invoice Qty','Invoice Gross Amt','Invoice No'],raw={};
 const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -80,7 +87,7 @@ const say=t=>$('msg').textContent=t;
 // ---------- read the Excel
 function parse(rows){
   let h=-1,ix;
-  for(let i=0;i<Math.min(12,rows.length)&&h<0;i++){const r=(rows[i]||[]).map(x=>String(x??'').trim().toUpperCase());if(r.includes('SOURCE SITE')){h=i;ix=COLS.map(c=>r.indexOf(c))}}
+  for(let i=0;i<Math.min(12,rows.length)&&h<0;i++){const r=(rows[i]||[]).map(x=>String(x??'').trim().toUpperCase());if(r.includes('SOURCE SITE')){h=i;ix=COLS.map(c=>r.indexOf(c));xo=OPT.map(c=>r.indexOf(c))}}
   if(h<0)throw Error('This is not the Sales Invoice Report. The column "Source Site" is missing.');
   const miss=COLS.filter((c,i)=>ix[i]<0);if(miss.length)throw Error('Missing columns in the Excel: '+miss.join(', '));
   const out={};for(const k in raw)delete raw[k];
@@ -95,11 +102,16 @@ function parse(rows){
     const sn=SITES[site],cn=SECS[String(c??'').trim().toUpperCase()];
     if(!sn){m.skip[site]=1;continue}(raw[ym]??=[]).push([site,c,dep,br,ty,Math.floor(ser),q,a,inv]);if(!cn){m.skip[String(c??'(blank)').trim()]=1;continue}
     m.rows++;if(day>m.upto)m.upto=day;
+    {const R=ty==='RETURN',D=m.more??={ym,agent:{},state:{},dept:{},day:Array(31).fill(0),rday:Array(31).fill(0)},t=(k,f)=>{const v=String((k<0?'':rows[j][k])??'').trim().replace(/\s+/g,' ');return v||f},cust=t(xo[2],'');
+    D[R?'rday':'day'][day-1]+=R?-a:a;
+    for(const [g,n] of [['agent',t(xo[0],'(no agent)')],['state',(n=>({TAMILNADU:'TAMIL NADU','ANDAMAN AND NICOBAR':'ANDAMAN AND NICOBAR ISLANDS'})[n]||n)(t(xo[1],'(no state)'))],['dept',String(dep??'').trim()||'(blank)']]){const e=D[g][n]??={n,q:0,a:0,r:0,c:new Set(),s:{}};if(R)e.r-=a;else{e.q+=q;e.a+=a;e.s[cn]=(e.s[cn]||0)+a;if(cust)e.c.add(cust)}}}
     const S=ty==='SALES',g=S?1:-1;m[S?'qty':'rqty']+=g*q;m[S?'amt':'ramt']+=g*a;
     for(const [o,k] of [[m[S?'site':'rsite'],sn],[m[S?'sec':'rsec'],cn]]){const e=o[k]??={n:k,q:0,a:0};e.q+=g*q;e.a+=g*a}
   }
   const l=Object.values(out).filter(m=>m.rows);if(!l.length)throw Error('No sales rows found for our 6 sites.');
-  for(const m of l){for(const k of ['site','sec','rsite','rsec'])m[k]=Object.values(m[k]).sort((x,y)=>y.a-x.a);m.skip=Object.keys(m.skip).sort()}
+  for(const m of l){for(const k of ['site','sec','rsite','rsec'])m[k]=Object.values(m[k]).sort((x,y)=>y.a-x.a);m.skip=Object.keys(m.skip).sort();
+    for(const g of ['agent','state','dept'])m.more[g]=Object.values(m.more[g]).map(e=>{const t=Object.entries(e.s).sort((x,y)=>y[1]-x[1])[0];return {n:e.n,q:Math.round(e.q),a:Math.round(e.a),r:Math.round(e.r),c:e.c.size,m:t?t[0]:'',mp:t&&e.a?Math.round(t[1]/e.a*100):0}}).sort((x,y)=>y.a-x.a);
+    for(const g of ['day','rday'])m.more[g]=m.more[g].map(Math.round)}
   return l;
 }
 async function take(f){
@@ -141,7 +153,7 @@ async function save(l){
   cur=l.map(m=>m.ym).sort().pop();picked=true;draw();
   const t=l.map(m=>nm(m.ym)+' '+m.ym.slice(0,4)+': ₹'+cr(m.amt)+' Cr').join(', ');
   if(!db)return say(t+'. Report is ready, but it is not saved because you are not signed in.');
-  try{for(const m of l)await db.doc('months/'+m.ym).set(m);say(t+'. Report is ready.')}
+  try{for(const m of l){const {more,...d}=m;await db.doc('months/'+m.ym).set(d);if(more)await db.doc('details/'+m.ym).set(more)}say(t+'. Report is ready.')}
   catch(e){say(t+'. Report is ready, but saving failed. Put the Excel again to retry.')}
 }
 
@@ -168,6 +180,27 @@ function reasons(k){
   if(!l.length)return '<p style="margin-top:18px">Put the month before this one also, and the reason for the change will come here.</p>';
   return `<h2 style="margin:20px 0 6px">Why did ${k==='S'?'sales':'return'} go up or down?</h2><table class="why"><tr><th>Month</th><th>₹ Cr</th><th>Up / Down</th><th class="l">Reason</th></tr>`+l.map(m=>{const w=why(m,k);return `<tr><td><b>${sh(m.ym)}</b></td><td><b>${cr(m[k==='S'?'amt':'ramt'])}</b></td><td>${chg(w,k)}</td><td class="l">${esc(w.t)}</td></tr>`}).join('')+'</table>';
 }
+// ---------- more details (owner only)
+let details={},mg='agent',mk='a',md=-1,mall=false;
+function more(){
+  const D=details[cur],N=nm(cur),on=!!window.OWNER&&!!months[cur]?.site;$('more').hidden=!on;if(!on)return;
+  document.querySelectorAll('#more .tab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===mg));
+  $('q').hidden=mg==='day'||!D;$('all').hidden=true;$('mi').hidden=!D;
+  if(!D){$('mt').innerHTML='<p>Agent, state, department and day details for '+N+' come after its Excel is put here.</p>';return}
+  if(mg==='day'){
+    const T=sum(D.day.map(v=>({v})),'v'),mx=Math.max(...D.day,1),bd=D.day.indexOf(Math.max(...D.day)),n=new Date(+cur.slice(0,4),+cur.slice(5),0).getDate(),d=D.day.slice(0,n),L=d.slice(-10).reduce((a,b)=>a+b,0),wd=i=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(+cur.slice(0,4),+cur.slice(5)-1,i+1).getDay()];
+    $('mi').textContent=`Best day was ${bd+1} ${N} (${wd(bd)}): ₹${cr(D.day[bd])} Cr. The last 10 days gave ${Math.round(L/T*100)}% of the month's sales. Average on a day with sales: ₹${cr(T/d.filter(v=>v>0).length)} Cr.`;
+    const top=[...d].sort((a,b)=>b-a)[2];
+    $('mt').innerHTML='<div class="db">'+d.map((v,i)=>`<div class="${v&&v>=top?'top':''}">${v&&v>=top?'<b>'+cr(v)+'</b>':''}<i style="height:${(v/mx*165).toFixed(0)}px" title="${i+1} ${N}: ₹${cr(v)} Cr"></i>${i+1}<br>${wd(i)[0]}</div>`).join('')+'</div><p class="foot">₹ Cr for each day. The 3 best days are orange.</p>';return}
+  const W={agent:'Agent',state:'State',dept:'Department'}[mg],T=months[cur].amt,all=D[mg].map(x=>({...x,p:x.a>0?x.r/x.a*100:null})),big=all.filter(x=>x.a>=1e6&&x.p!=null).sort((a,b)=>b.p-a.p)[0],nr=all.filter(x=>x.a<=0&&x.r>0),w=W.toLowerCase();
+  $('mi').textContent=`${all.filter(x=>x.a>0).length} ${w}s sold in ${N}. The top 5 give ${Math.round(sum(all.slice(0,5),'a')/T*100)}% of sales.`+(big?` Highest return among ${w}s above ₹0.10 Cr: ${big.n}, ${big.p.toFixed(1)}% of its sales.`:'')+(nr.length?` ${nr.length} had only returns, no sales.`:'');
+  const f=$('q').value.trim().toLowerCase(),l=all.filter(x=>x.n.toLowerCase().includes(f)).sort((a,b)=>mk==='n'||mk==='m'?md*String(a[mk]).localeCompare(b[mk]):md*((a[mk]??-1)-(b[mk]??-1))),mx=Math.max(...all.map(x=>x.a),1),v=mall||f?l:l.slice(0,15);
+  const H=[['n',W],['c','Shops'],['q','Pieces'],['a','₹ Cr'],['sh','Share'],['p','Return %'],['m','Main product']];
+  $('mt').innerHTML='<table><tr>'+H.map(([k,t])=>`<th class="${k==='m'||k==='sh'?'l':''}" aria-sort="${(k==='sh'?'a':k)===mk?(md<0?'descending':'ascending'):'none'}"><button type="button" data-k="${k==='sh'?'a':k}">${t}${k===mk?(md<0?' ▼':' ▲'):''}</button></th>`).join('')+'</tr>'+v.map(x=>`<tr><td>${esc(x.n)}</td><td>${inr(x.c)}</td><td>${inr(x.q)}</td><td><b>${cr(x.a)}</b></td><td class="l"><i style="width:${(x.a/mx*70).toFixed(0)}px"></i>${(x.a/T*100).toFixed(1)}%</td><td class="${x.p>2?'dn':''}">${x.p==null?'-':x.p>100?'over 100%':x.p.toFixed(1)+'%'}</td><td class="l">${x.m?esc(x.m)+' '+x.mp+'%':'-'}</td></tr>`).join('')+'</table>'+(l.length?'':'<p>No name matches.</p>');
+  if(!f&&l.length>15){$('all').hidden=false;$('all').textContent=mall?'Show only 15':'Show all '+l.length}
+}
+$('more').onclick=e=>{const g=e.target.closest('[data-g]'),k=e.target.closest('[data-k]');if(g){mg=g.dataset.g;mk='a';md=-1;mall=false;$('q').value='';more()}else if(k){const n=k.dataset.k;if(n===mk)md=-md;else{mk=n;md=n==='n'||n==='m'?1:-1}more();document.querySelector(`#mt [data-k="${n}"]`)?.focus()}else if(e.target.id==='all'){mall=!mall;more()}};
+$('q').oninput=()=>more();
 function draw(){
   const ks=Object.keys(months).sort().reverse(),full=ks.filter(k=>months[k].site);
   $('tools').hidden=!full.length;$('rep').hidden=!full.length;$('edit').hidden=!full.length||view!=='S'||!window.OWNER;$('empty').hidden=!!full.length;
@@ -198,7 +231,7 @@ function draw(){
   h+=trend(view)+reasons(view);
   const last=new Date(+cur.slice(0,4),+cur.slice(5),0).getDate();
   h+=`<p class="foot">How to read: ₹1 Cr = 100 lakh rupees. Up / Down = change in ₹ Cr from the month before. ${S?'Share = part of total sales. Return is not deducted.':'Return % = return amount divided by the same month’s sales. Red = above 2%. Returns can be from older sales.'} Only our 6 sites. Data up to ${m.upto} ${N}${m.upto<last?' (month not complete)':''}.${m.skip?.length?' Not counted: '+esc(m.skip.join(', '))+'.':''}${S&&have.length<n?' Year total has only '+have.length+' of '+n+' months.':''}</p>`;
-  $('rep').innerHTML=h;
+  $('rep').innerHTML=h;more();
   $('eh').textContent='Your own reason for '+N;$('note').value=drafts[cur]??m.note??'';$('note').placeholder=S&&w?w.t:'';if(document.activeElement!==$('target'))$('target').value=target;
 }
 
@@ -220,12 +253,14 @@ $('st').onclick=()=>{const v=+$('target').value;if(!(v>0))return $('saved').text
     const H=t=>[t,'Sales pieces','Sales Rs Cr','Return pieces','Return Rs Cr'],tot=['Total',m.qty,r(m.amt),m.rqty||0,r(m.ramt||0)];
     sheet('Site',[H('Site'),...j(m.site,m.rsite),tot]);sheet('Product',[H('Product'),...j(m.sec,m.rsec),tot]);
     sheet('Months',[['Month','Pieces','Sales Rs Cr','Reason'],...Object.keys(months).sort().map(k=>[sh(k),months[k].qty,r(months[k].amt),why(months[k],'S')?.t||''])]);
+    const D=window.OWNER&&details[cur];if(D){for(const [g,t] of [['agent','Agent'],['state','State'],['dept','Department']])sheet(t,[[t,'Shops','Pieces','Sales Rs Cr','Return Rs Cr','Main product'],...D[g].map(x=>[x.n,x.c,x.q,r(x.a),r(x.r),x.m])]);sheet('Day',[['Date','Sales Rs Cr','Return Rs Cr'],...D.day.map((v,i)=>[i+1,r(v),r(D.rday[i])])])}
     put(fn()+'.xlsx',new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})]))}}
 })();
 const boot=async s=>{(async()=>{mcp=await window.claude?.use?.('mcp').catch(()=>null)??null})();if(s?.cur){cur=s.cur;view=s.view;drafts=s.drafts||{}}
   const T=setTimeout(()=>{if(!Object.keys(months).length)$('empty').textContent='Saved months could not be loaded. You can still put an Excel in the orange box.'},10000);
   db=await (window.claude?.use?.('db')??null);
   if(!db){clearTimeout(T);if(!Object.keys(months).length)$('empty').textContent='Put an Excel in the orange box. Sign in to Claude to see and save months.';return}
+  db.collection('details').onSnapshot(q=>{details={};q.docs.forEach(d=>details[d.id]=d.data());more()},()=>{});
   db.collection('months').onSnapshot(q=>{clearTimeout(T);const n={};q.docs.forEach(d=>n[d.id]=d.data());months=n;draw()},()=>{clearTimeout(T);$('empty').textContent='Saved months could not be loaded. Refresh the page.'});
   db.doc('settings/main').onSnapshot(d=>{if(d.exists&&d.data().target>0){target=d.data().target;if(Object.keys(months).length)draw()}},()=>{});
 };
