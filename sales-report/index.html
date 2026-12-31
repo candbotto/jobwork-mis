@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Otto sales report</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:search" content="A sales report maker for Otto Clothing. Drop the monthly Sales Invoice Report Excel file and the page makes a one-page sales or return report with key figures, site and product tables, bar charts, a month trend and reasons for change. Months are saved and the report can be saved as an image or Excel. White page with blue, red, magenta and orange MIS colours.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caladea:wght@400;700&display=swap">
+<style>
+:root{--ink:#111;--blue:#0000ff;--red:#e00000;--mag:#d400d4;--or:#ff9900;--grey:#595959;--tot:#fbbc04;--line:#bfbfbf}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:#fff;color:var(--ink);font:16px/1.5 Cambria,Caladea,Georgia,serif;overflow-x:clip}
+h1,h2,p{margin:0}button,select,input,textarea{font:inherit;color:inherit}
+button,select,.pick{min-height:44px;border:1px solid var(--grey);background:#fff;border-radius:6px;padding:8px 16px;cursor:pointer}
+button:hover{background:#fff4dd}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1000px;margin:auto;padding:0 16px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#up{background:var(--or);padding:20px 0}
+#drop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:center;border:3px dashed #111;border-radius:10px;padding:18px 20px;cursor:pointer}
+#drop.on{background:#ffd48a}#drop b{font-size:23px;line-height:1.2;display:block}
+.pick{background:#111;color:#fff;font-weight:700;display:grid;place-items:center}
+#file{position:absolute;opacity:0;width:1px;height:1px}#file:focus-visible+#drop{outline:3px solid var(--blue);outline-offset:3px}
+#msg,#drv{font-weight:700;margin-top:10px}#drv button{margin-left:6px}#ask{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{display:flex;flex-wrap:wrap;gap:10px;padding:14px 0;align-items:center}
+.bar .sp{flex:1}.tab[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+@media(max-width:560px){#drop{grid-template-columns:1fr}.bar .sp{display:none}}
+</style>
+<section id="up"><div class="wrap">
+<input type="file" id="file" accept=".xlsx,.xls" aria-label="Choose the sales Excel file">
+<label id="drop" for="file"><span><b>Put the monthly sales Excel here</b>Sales Invoice Report from the ERP. The report comes by itself. Your file stays on this computer.</span><span class="pick">Choose Excel</span></label>
+<p id="msg" role="status"></p><div id="ask" hidden></div></div></section>
+<div class="wrap"><div class="bar" id="tools" hidden>
+<label for="month">Month</label><select id="month"></select>
+<button class="tab" id="tS" aria-pressed="true">Sales</button><button class="tab" id="tR" aria-pressed="false">Return</button><span class="sp"></span>
+<button id="png" hidden>Save image</button><button id="xls" hidden>Save Excel</button></div>
+<p id="empty" style="padding:48px 0;font-size:20px">Loading saved months…</p></div>
+<style>
+#rep{padding:20px 16px 24px;max-width:1000px;margin:auto;background:#fff}
+.head{display:grid;grid-template-columns:96px minmax(0,1fr) 96px;align-items:center;text-align:center}.head img{width:92px}
+h1{color:var(--blue);font-size:clamp(23px,5vw,40px);line-height:1.1}.head p{color:var(--red);font-weight:700;font-size:clamp(17px,3vw,25px)}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #999;margin:16px 0}
+.kpi div{padding:10px 6px;text-align:center;border-left:1px solid #999}.kpi div:first-child{border-left:0}
+.kpi b{display:block;color:var(--mag)}.kpi strong{display:block;color:#d97a00;font-size:clamp(23px,3.4vw,33px);line-height:1.3;white-space:nowrap}.kpi span{font-size:14px}
+.short{background:#fff8e1;border:1px solid var(--tot);padding:12px 16px;font-size:17px}.short b{color:var(--red)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px;align-items:stretch}
+table{border-collapse:collapse;width:100%}th{background:var(--grey);color:#fff;text-align:right}th,td{border:1px solid var(--line);padding:7px 9px}td{text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child,.l{text-align:left!important}.t td{background:var(--tot);font-weight:700}
+.box{border:1px solid var(--line);padding:12px 14px}h2{color:var(--blue);font-size:18px}.box h2{text-align:center;margin-bottom:10px}
+.hb{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px;align-items:center;margin:9px 0;font-size:15px}.hb i{display:inline-block;height:22px;vertical-align:middle;margin-right:6px}.hb b{white-space:nowrap}
+.scroll{overflow-x:auto}.vb{display:flex;height:230px;align-items:flex-end;gap:8px;min-width:560px}.vb div{flex:1;text-align:center;font-size:13px}.vb i{display:block;margin:0 auto;width:72%;max-width:70px}
+.up{color:#1f7a44;font-weight:700;white-space:nowrap}.dn{color:#c00000;font-weight:700;white-space:nowrap}
+.why td{vertical-align:top}.why td:first-child,.vb div{white-space:nowrap}.foot{font-size:14px;font-style:italic;color:#444;margin-top:14px}
+@media(max-width:640px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi div:nth-child(3){border-left:0}.kpi div:nth-child(n+3){border-top:1px solid #999}.two{grid-template-columns:minmax(0,1fr)}.head{grid-template-columns:60px minmax(0,1fr) 0}.head img{width:58px}th,td{padding:6px 5px;font-size:14px}}
+</style>
+<main id="rep" hidden></main>
+<style>#edit{background:#fff4dd;padding:20px 0 28px}#edit form{display:grid;gap:8px;margin-top:6px}#edit textarea{width:100%;min-height:84px;padding:10px;border:1px solid var(--grey);border-radius:6px;background:#fff}
+#edit .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#target{width:110px;min-height:44px;padding:8px;border:1px solid var(--grey);border-radius:6px;background:#fff}</style>
+<section id="edit" hidden><div class="wrap"><h2 id="eh">Your own reason</h2><p>The reason in the report is made from the figures. If you know the real reason (festival, offer, stock), write it here.</p>
+<form id="nf"><textarea id="note" aria-labelledby="eh"></textarea><div class="row"><button>Save reason</button><label for="target">Year target (₹ Cr)</label><input id="target" type="number" min="1" step="1"><button type="button" id="st">Save target</button><span id="saved" role="status"></span></div></form></div></section>
+<div class="wrap" style="padding-top:18px;padding-bottom:28px"><p>Months are kept only in this browser. To use them on another computer, save a backup there and load it here.</p>
+<div class="bar"><button id="bs">Save backup</button><button id="bl">Load backup</button><input type="file" id="bf" accept=".json" hidden aria-label="Backup file"><span id="bm" role="status"></span></div></div>
+<script src="store.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>{
+const LOGO='logo.png';
+const SITES={'CG FASHIONS':'CG Fashions','OTTO CLOTHING PVT LTD (FACTORY)':'Factory','OTTO JUNIORS':'Otto Juniors','OTTO FASHIONS':'Otto Fashions','OTTO ESSENTIALS':'Otto Essentials','OTTO CLOTHING PVT LTD (THANDALAM WH)':'Thandalam WH'};
+// same section mapping as the Help sheet of Sales MIS
+const SECS={'SHIRT':'Shirt','BOYS':'Shirt','TROUSER':'Trouser','T SHIRT':'T Shirt','ESSENTIAL':'Essential','ESSENTIAL[ATK]':'Essential','ESSENTIAL[TN]':'Essential','INNER WEAR':'Essential','ACTIVE WEAR':'Essential','ETHNIC WEAR':'Ethnic Wear','FORMAL SUIT':'Ethnic Wear','SPORTS WEAR':'Sports Wear'};
+const COLS=['SOURCE SITE','SECTION','INVOICE TYPE','INVOICE DATE','INVOICE QTY','INVOICE GROSS AMT','DEPARTMENT','CATEGORY5','INVOICE NO'];
+
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const cr=n=>(n/1e7).toFixed(2),inr=n=>Math.round(n).toLocaleString('en-IN'),sum=(l,k)=>l.reduce((s,x)=>s+x[k],0);
+const nm=ym=>MN[+ym.slice(5)-1],sh=ym=>nm(ym).slice(0,3)+'-'+ym.slice(2,4),add=(ym,n)=>{const t=+ym.slice(0,4)*12+ +ym.slice(5)-1+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')};
+let db=null,months={},cur='',view='S',target=500,drafts={};
+const say=t=>$('msg').textContent=t;
+
+// ---------- read the Excel
+function parse(rows){
+  let h=-1,ix;
+  for(let i=0;i<Math.min(12,rows.length)&&h<0;i++){const r=(rows[i]||[]).map(x=>String(x??'').trim().toUpperCase());if(r.includes('SOURCE SITE')){h=i;ix=COLS.map(c=>r.indexOf(c))}}
+  if(h<0)throw Error('This is not the Sales Invoice Report. The column "Source Site" is missing.');
+  const miss=COLS.filter((c,i)=>ix[i]<0);if(miss.length)throw Error('Missing columns in the Excel: '+miss.join(', '));
+  const out={};
+  for(let j=h+1;j<rows.length;j++){
+    const r=rows[j];if(!r)continue;const [s,c,t,d,q,a,dep,br,inv]=ix.map(k=>r[k]);const site=String(s??'').trim();if(!site)continue;
+    let ym,day,ser=d;
+    if(typeof d==='number'){const p=XLSX.SSF.parse_date_code(d);ym=p.y+'-'+String(p.m).padStart(2,'0');day=p.d}
+    else{const p=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(String(d??''));if(!p||+p[2]>12)throw Error('Wrong date in Excel row '+(j+1));ym=p[3]+'-'+p[2].padStart(2,'0');day=+p[1];ser=Date.UTC(+p[3],+p[2]-1,day)/864e5+25569}
+    if(typeof q!=='number'||typeof a!=='number')throw Error('Wrong quantity or amount in Excel row '+(j+1));
+    const ty=String(t).trim().toUpperCase();if(ty!=='SALES'&&ty!=='RETURN')throw Error('Unknown invoice type in Excel row '+(j+1));
+    const m=out[ym]??={ym,rows:0,upto:0,qty:0,amt:0,rqty:0,ramt:0,site:{},sec:{},rsite:{},rsec:{},skip:{}};
+    const sn=SITES[site],cn=SECS[String(c??'').trim().toUpperCase()];
+    if(!sn){m.skip[site]=1;continue}if(!cn){m.skip[String(c??'(blank)').trim()]=1;continue}
+    m.rows++;if(day>m.upto)m.upto=day;
+    const S=ty==='SALES',g=S?1:-1;m[S?'qty':'rqty']+=g*q;m[S?'amt':'ramt']+=g*a;
+    for(const [o,k] of [[m[S?'site':'rsite'],sn],[m[S?'sec':'rsec'],cn]]){const e=o[k]??={n:k,q:0,a:0};e.q+=g*q;e.a+=g*a}
+  }
+  const l=Object.values(out).filter(m=>m.rows);if(!l.length)throw Error('No sales rows found for our 6 sites.');
+  for(const m of l){for(const k of ['site','sec','rsite','rsec'])m[k]=Object.values(m[k]).sort((x,y)=>y.a-x.a);m.skip=Object.keys(m.skip).sort()}
+  return l;
+}
+async function take(f){
+  $('ask').hidden=true;
+  if(!f)return;if(!/\.xlsx?$/i.test(f.name))return say('Please choose an Excel file (.xlsx or .xls).');
+  if(!window.XLSX)return say('The Excel reader did not load. Check the internet and refresh the page.');
+  say('Reading '+f.name+'…');await new Promise(r=>setTimeout(r,60));
+  try{
+    const wb=XLSX.read(await f.arrayBuffer(),{dense:true}),l=parse(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true}));
+    const low=l.filter(m=>months[m.ym]?.rows&&m.rows<months[m.ym].rows*.9);
+    if(low.length){say('');const a=$('ask');a.hidden=false;a.textContent=low.map(m=>nm(m.ym)+' is already saved with '+inr(months[m.ym].rows)+' rows. This Excel has only '+inr(m.rows)+'.').join(' ')+' ';
+      const y=document.createElement('button'),n=document.createElement('button');y.textContent='Replace it';n.textContent='Keep the old one';a.append(y,n);y.onclick=()=>{a.hidden=true;save(l)};n.onclick=()=>{a.hidden=true;say('Nothing changed.')}}
+    else await save(l);
+  }catch(e){say(e.message)}
+}
+async function save(l){
+
+  for(const m of l){if(months[m.ym]?.note)m.note=months[m.ym].note;months[m.ym]=m}
+  cur=l.map(m=>m.ym).sort().pop();draw();
+  const t=l.map(m=>nm(m.ym)+' '+m.ym.slice(0,4)+': ₹'+cr(m.amt)+' Cr').join(', ');
+  if(!db)return say(t+'. Report is ready, but it is not saved because you are not signed in.');
+  try{for(const m of l)await db.doc('months/'+m.ym).set(m);say(t+'. Report is ready and saved in this browser.')}
+  catch(e){say(t+'. Report is ready, but saving failed. Put the Excel again to retry.')}
+}
+
+// ---------- reasons made from the figures
+function why(m,k){
+  const p=months[add(m.ym,-1)],A=k==='S'?'amt':'ramt',Q=k==='S'?'qty':'rqty',G=k==='S'?'sec':'rsec';
+  if(!p||p[A]==null||m[A]==null||(k==='R'&&!p.rsec))return null;
+  const d=m[A]-p[A],up=d>=0,o={d,up};let t='';
+  if(m[G]&&p[G]){const all=[...new Set([...m[G],...p[G]].map(x=>x.n))].map(n=>({n,d:(m[G].find(x=>x.n===n)?.a||0)-(p[G].find(x=>x.n===n)?.a||0)})).filter(x=>up?x.d>0:x.d<0).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,2);
+    t=(up?'UP':'DOWN')+' mainly from '+all.map(x=>x.n+' ('+(up?'+':'-')+'₹'+cr(Math.abs(x.d))+' Cr)').join(' and ')+'. '}
+  const q=Math.round((m[Q]/p[Q]-1)*100);t+=Math.abs(q)+'% '+(q>=0?'more':'fewer')+' pieces'+(k==='S'?', average price ₹'+Math.round(p.amt/p.qty)+' to ₹'+Math.round(m.amt/m.qty):'')+'.';
+  o.t=k==='S'&&m.note?m.note:t;return o;
+}
+const chg=(o,k)=>o?`<span class="${o.up===(k==='S')?'up':'dn'}">${o.up?'▲':'▼'} ${cr(Math.abs(o.d))}</span>`:'-';
+const kpi=l=>'<div class="kpi">'+l.map(([a,b,c])=>`<div><b>${a}</b><strong>${b}</strong><span>${c}</span></div>`).join('')+'</div>';
+const hb=(ti,l,col,f)=>{const mx=Math.max(...l.map(x=>x.v),.0001);return `<div class="box"><h2>${ti}</h2>`+l.map(x=>`<div class="hb"><span>${esc(x.n)}</span><span><i style="width:${(x.v/mx*68).toFixed(1)}%;background:${col}"></i><b>${f(x.v)}</b></span></div>`).join('')+'</div>'};
+function trend(k){
+  const l=[];for(let i=11;i>=0;i--){const y=add(cur,-i),v=months[y]?.[k==='S'?'amt':'ramt'];if(v!=null)l.push([y,v])}
+  const mx=Math.max(...l.map(x=>x[1]));
+  return `<div class="box" style="margin-top:20px"><h2>Month wise ${k==='S'?'sales':'return'} (₹ Cr), last 3 months in orange</h2><div class="scroll"><div class="vb">`+l.map(([y,v])=>`<div><b>${cr(v)}</b><i style="height:${(v/mx*170).toFixed(0)}px;background:${y>add(cur,-3)?'#ff9900':'#666'}"></i>${sh(y)}</div>`).join('')+'</div></div></div>';
+}
+function reasons(k){
+  const l=[2,1,0].map(i=>months[add(cur,-i)]).filter(m=>m&&why(m,k));
+  if(!l.length)return '<p style="margin-top:18px">Put the month before this one also, and the reason for the change will come here.</p>';
+  return `<h2 style="margin:20px 0 6px">Why did ${k==='S'?'sales':'return'} go up or down?</h2><table class="why"><tr><th>Month</th><th>₹ Cr</th><th>Up / Down</th><th class="l">Reason</th></tr>`+l.map(m=>{const w=why(m,k);return `<tr><td><b>${sh(m.ym)}</b></td><td><b>${cr(m[k==='S'?'amt':'ramt'])}</b></td><td>${chg(w,k)}</td><td class="l">${esc(w.t)}</td></tr>`}).join('')+'</table>';
+}
+function draw(){
+  const ks=Object.keys(months).sort().reverse(),full=ks.filter(k=>months[k].site);
+  $('tools').hidden=!full.length;$('rep').hidden=!full.length;$('edit').hidden=!full.length||view!=='S';$('empty').hidden=!!full.length;
+  if(!full.length){$('empty').textContent='No month in this browser yet. Put an Excel in the orange box, or press Load backup at the bottom.';return}
+  if(!full.includes(cur))cur=full[0];
+  $('month').innerHTML=full.map(k=>`<option value="${k}">${nm(k)} ${k.slice(0,4)}</option>`).join('');$('month').value=cur;
+  $('tS').setAttribute('aria-pressed',view==='S');$('tR').setAttribute('aria-pressed',view==='R');
+  const m=months[cur],N=nm(cur),pm=nm(add(cur,-1)),S=view==='S',w=why(m,view),p=months[add(cur,-1)];
+  const n=(+cur.slice(5)+8)%12+1,fy=[...Array(n)].map((_,i)=>add(cur,-i)),have=fy.filter(y=>months[y]),FY=have.reduce((s,y)=>s+months[y].amt,0),T=target*1e7,bal=T-FY;
+  let h=`<div class="head"><img src="${LOGO}" alt="Otto logo"><div><h1>OTTO CLOTHING PVT LTD</h1><p>${S?'SALES':'SALES RETURN'} REPORT - ${N} ${cur.slice(0,4)}</p></div><span></span></div>`;
+  const pct=(a,b)=>(a>=b?'+':'')+Math.round((a/b-1)*100)+'%';
+  if(S){
+    const a=m.sec[0],b=m.site[0];
+    h+=kpi([[N+' Sales','₹ '+cr(m.amt)+' Cr',p?pm.slice(0,3)+': ₹'+cr(p.amt)+' Cr ('+pct(m.amt,p.amt)+')':''],['Pieces Sold',(m.qty/1e5).toFixed(2)+' Lakh',p?pm.slice(0,3)+': '+(p.qty/1e5).toFixed(2)+' Lakh ('+pct(m.qty,p.qty)+')':''],['This Year (from April)','₹ '+cr(FY)+' Cr','Year target: ₹'+target+' Cr'],['Target Reached',(FY/T*100).toFixed(1)+'%',bal>0?'Balance: ₹'+cr(bal)+' Cr':'Target done']]);
+    h+=`<p class="short"><b>In short:</b> ${N} sales were ₹${cr(m.amt)} Cr${w?`, ${w.up?'up':'down'} ₹${cr(Math.abs(w.d))} Cr from ${pm}`:''}. ${a.n} is the biggest product (${Math.round(a.a/m.amt*100)}% of sales) and ${b.n} is the biggest site (${Math.round(b.a/m.amt*100)}%).${bal>0&&n<12?` To reach ₹${target} Cr, we need ₹${cr(bal)} Cr more by March, about ₹${cr(bal/(12-n))} Cr a month.`:''}</p>`;
+    const tb=(t,l)=>`<table><tr><th>${t}</th><th>Pieces</th><th>₹ Cr</th><th>Share</th></tr>`+l.map(x=>`<tr><td>${esc(x.n)}</td><td>${inr(x.q)}</td><td>${cr(x.a)}</td><td>${Math.round(x.a/m.amt*100)}%</td></tr>`).join('')+`<tr class="t"><td>Total</td><td>${inr(m.qty)}</td><td>${cr(m.amt)}</td><td>100%</td></tr></table>`;
+    const f=v=>cr(v);
+    h+=`<div class="two"><div>${tb('Which site sold?',m.site)}</div>${hb('Site wise sales (₹ Cr)',m.site.map(x=>({n:x.n,v:x.a})),'#85200c',f)}<div>${tb('Which product?',m.sec)}</div>${hb('Product wise sales (₹ Cr)',m.sec.map(x=>({n:x.n,v:x.a})),'#351c75',f)}</div>`;
+  }else{
+    const R=m.ramt/m.amt*100,over=m.ramt-m.amt*.02;
+    const j=(r,s)=>r.map(x=>{const b=s.find(y=>y.n===x.n)?.a||0;return {...x,p:b?x.a/b*100:null}});const rs=j(m.rsec,m.sec),rt=j(m.rsite,m.site),hi=rs.concat().sort((a,b)=>b.p-a.p)[0];
+    h+=kpi([[N+' Return','₹ '+cr(m.ramt)+' Cr',p?.ramt!=null?pm.slice(0,3)+': ₹'+cr(p.ramt)+' Cr':''],['Pieces Returned',inr(m.rqty),p?.rqty!=null?pm.slice(0,3)+': '+inr(p.rqty):''],['Return %',R.toFixed(1)+'%','of ₹'+cr(m.amt)+' Cr sales'],['Allowed (2%)','₹ '+cr(m.amt*.02)+' Cr',over>0?'Crossed by ₹'+cr(over)+' Cr':'Within the limit']]);
+    h+=`<p class="short"><b>In short:</b> For every ₹100 sold in ${N}, about ₹${R.toFixed(1)} came back as return. The limit is ₹2.${hi?` ${hi.n} has the highest return: ${hi.p?.toFixed(1)}% of its sales.`:''}</p>`;
+    const tb=(t,l)=>`<table><tr><th>${t}</th><th>Pieces</th><th>₹ Cr</th><th>Return %</th></tr>`+l.map(x=>`<tr><td>${esc(x.n)}</td><td>${inr(x.q)}</td><td>${cr(x.a)}</td><td class="${x.p>2?'dn':''}">${x.p==null?'-':x.p.toFixed(1)+'%'}</td></tr>`).join('')+`<tr class="t"><td>Total</td><td>${inr(m.rqty)}</td><td>${cr(m.ramt)}</td><td>${R.toFixed(1)}%</td></tr></table>`;
+    const f=v=>v.toFixed(1)+'%',P=l=>l.filter(x=>x.p!=null).sort((a,b)=>b.p-a.p).map(x=>({n:x.n,v:x.p}));
+    h+=`<div class="two"><div>${tb('Which site?',rt)}</div>${hb('Site wise return %',P(rt),'#85200c',f)}<div>${tb('Which product?',rs)}</div>${hb('Product wise return %',P(rs),'#351c75',f)}</div>`;
+  }
+  h+=trend(view)+reasons(view);
+  const last=new Date(+cur.slice(0,4),+cur.slice(5),0).getDate();
+  h+=`<p class="foot">How to read: ₹1 Cr = 100 lakh rupees. Up / Down = change in ₹ Cr from the month before. ${S?'Share = part of total sales. Return is not deducted.':'Return % = return amount divided by the same month’s sales. Red = above 2%. Returns can be from older sales.'} Only our 6 sites. Data up to ${m.upto} ${N}${m.upto<last?' (month not complete)':''}.${m.skip?.length?' Not counted: '+esc(m.skip.join(', '))+'.':''}${S&&have.length<n?' Year total has only '+have.length+' of '+n+' months.':''}</p>`;
+  $('rep').innerHTML=h;
+  $('eh').textContent='Your own reason for '+N;$('note').value=drafts[cur]??m.note??'';$('note').placeholder=S&&w?w.t:'';if(document.activeElement!==$('target'))$('target').value=target;
+}
+
+// ---------- controls
+$('file').onchange=e=>{take(e.target.files[0]);e.target.value=''};
+const D=$('drop');for(const t of ['dragenter','dragover'])addEventListener(t,e=>{e.preventDefault();D.classList.add('on')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)D.classList.remove('on')});addEventListener('drop',e=>{e.preventDefault();D.classList.remove('on');take(e.dataTransfer.files[0])});
+$('month').onchange=e=>{cur=e.target.value;draw()};$('tS').onclick=()=>{view='S';draw()};$('tR').onclick=()=>{view='R';draw()};
+$('note').oninput=e=>drafts[cur]=e.target.value;
+const ok=async(f,t)=>{if(!db)return $('saved').textContent='Sign in to save.';try{await f();$('saved').textContent=t}catch{$('saved').textContent='Not saved. Try again.'}};
+$('nf').onsubmit=e=>{e.preventDefault();const k=cur,v=$('note').value.trim();ok(async()=>{const d={...months[k],note:v};await db.doc('months/'+k).set(d);months[k]=d;delete drafts[k];draw()},v?'Reason saved.':'Reason removed. The automatic one is shown.')};
+$('st').onclick=()=>{const v=+$('target').value;if(!(v>0))return $('saved').textContent='Type the target in crore.';ok(async()=>{await db.doc('settings/main').set({target:v});target=v;draw()},'Target saved.')};
+(async()=>{const dl=await window.claude?.use?.('downloads').catch(()=>null);if(!dl)return;
+  const put=async(n,data)=>{try{await dl.save({filename:n,data});say('')}catch{say('The file was not saved.')}},fn=()=>`${view==='S'?'Sales':'Return'} Report ${nm(cur)}-${cur.slice(0,4)}`;
+  if(window.html2canvas){$('png').hidden=false;$('png').onclick=async()=>{say('Making the image…');try{const c=await html2canvas($('rep'),{scale:2,windowWidth:1100,backgroundColor:'#ffffff',onclone:d=>{d.getElementById('rep').style.width='1000px'}});c.toBlob(b=>put(fn()+'.png',b),'image/png')}catch{say('The image could not be made. Take a screenshot instead.')}}}
+  if(window.XLSX){$('xls').hidden=false;$('xls').onclick=()=>{const m=months[cur],wb=XLSX.utils.book_new(),r=x=>+(x/1e7).toFixed(4);
+    const sheet=(n,a)=>{const s=XLSX.utils.aoa_to_sheet(a);s['!cols']=[{wch:20},{wch:14},{wch:14},{wch:14},{wch:14}];XLSX.utils.book_append_sheet(wb,s,n)};
+    const j=(a,b)=>a.map(x=>{const y=b?.find(z=>z.n===x.n);return [x.n,x.q,r(x.a),y?.q||0,r(y?.a||0)]});
+    const H=t=>[t,'Sales pieces','Sales Rs Cr','Return pieces','Return Rs Cr'],tot=['Total',m.qty,r(m.amt),m.rqty||0,r(m.ramt||0)];
+    sheet('Site',[H('Site'),...j(m.site,m.rsite),tot]);sheet('Product',[H('Product'),...j(m.sec,m.rsec),tot]);
+    sheet('Months',[['Month','Pieces','Sales Rs Cr','Reason'],...Object.keys(months).sort().map(k=>[sh(k),months[k].qty,r(months[k].amt),why(months[k],'S')?.t||''])]);
+    put(fn()+'.xlsx',new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})]))}}
+})();
+const boot=async s=>{if(s?.cur){cur=s.cur;view=s.view;drafts=s.drafts||{}}
+  const T=setTimeout(()=>{if(!Object.keys(months).length)$('empty').textContent='Saved months could not be loaded. You can still put an Excel in the orange box.'},10000);
+  db=await (window.claude?.use?.('db')??null);
+  if(!db){clearTimeout(T);if(!Object.keys(months).length)$('empty').textContent='Put an Excel in the orange box. Sign in to Claude to see and save months.';return}
+  db.collection('months').onSnapshot(q=>{clearTimeout(T);const n={};q.docs.forEach(d=>n[d.id]=d.data());months=n;draw()},()=>{clearTimeout(T);$('empty').textContent='Saved months could not be loaded. Refresh the page.'});
+  db.doc('settings/main').onSnapshot(d=>{if(d.exists&&d.data().target>0){target=d.data().target;if(Object.keys(months).length)draw()}},()=>{});
+};
+window.claude?.hot?.snapshot?.(()=>({cur,view,drafts}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}</script></body></html>
