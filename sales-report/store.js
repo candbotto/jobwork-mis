@@ -1,4 +1,4 @@
-// Keeps the months in this browser only. Nothing is sent anywhere.
+// Keeps the months in this browser only. Only when Drive is connected (bottom of the page) is the sales data sent, to that Apps Script.
 {
 const KEY='otto-sales-report',subs=[];
 const read=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return {}}};
@@ -10,8 +10,13 @@ const db={
   doc:p=>({set:async d=>write({...read(),[p]:d}),onSnapshot(f){const g=()=>f(snap(p));subs.push(g);g()}})
 };
 const save=async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+// Drive: the Web app link is a secret of the person who fills Sales MIS. It is never in this repository.
+const CK=KEY+'-drive',link=()=>{try{return localStorage.getItem(CK)||''}catch{return ''}};
+const talk=async(u,body)=>{let r;try{r=await fetch(u,body?{method:'POST',body:JSON.stringify(body)}:{});r=await r.json()}catch{throw Error('Google did not answer. In Apps Script > Deploy, "Who has access" must be "Anyone".')}if(!r.ok)throw Error(r.error||'Google refused the file.');return r};
+const b64=async f=>{const b=new Uint8Array(await f.arrayBuffer());let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(t)};
+const mcp={on:()=>!!link(),listTools:async()=>({fileArgs:true}),callTool:async(s,n,i)=>talk(link(),{name:i.title,data:await b64(i.base64Content.$file.data)})};
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#k-'))location.reload()});
-window.claude={use:async n=>n==='db'?db:n==='downloads'?{save}:null};
+window.claude={use:async n=>n==='db'?db:n==='downloads'?{save}:n==='mcp'?mcp:null};
 
 const $=i=>document.getElementById(i),say=t=>$('bm').textContent=t;
 // Past months are in months.enc, locked with AES-256. The key is only in the shared link (after #), never in this repository.
@@ -30,6 +35,11 @@ const $=i=>document.getElementById(i),say=t=>$('bm').textContent=t;
 })();
 $('bs').onclick=()=>save({filename:'Otto sales backup.json',data:new Blob([JSON.stringify(read())],{type:'application/json'})});
 $('bl').onclick=()=>$('bf').click();
+const cs=t=>$('cm').textContent=t,cr=()=>{$('cx').hidden=!link();if(link())cs('Drive is connected in this browser.')};cr();
+$('cf').onsubmit=async e=>{e.preventDefault();const u=$('cu').value.trim();
+  if(!/^https:\/\/script\.google\.com\/(a\/)?macros\/([\w.-]+\/)?s\/[\w-]+\/exec$/.test(u))return cs('This is not a Web app link. It starts with https://script.google.com/macros/ and ends with /exec');
+  cs('Checking…');try{if(!(await talk(u)).ready)throw Error('This link is not our script.');localStorage.setItem(CK,u);$('cu').value='';cr()}catch(x){cs('Not connected. '+x.message)}};
+$('cx').onclick=()=>{localStorage.removeItem(CK);cr();cs('Disconnected.')};
 const num=x=>typeof x==='number'&&isFinite(x);
 const good=(k,d)=>/^settings\/main$/.test(k)?num(d?.target):/^months\/\d{4}-(0[1-9]|1[0-2])$/.test(k)&&num(d?.amt)&&num(d?.qty)&&d.ym===k.slice(7);
 $('bf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;

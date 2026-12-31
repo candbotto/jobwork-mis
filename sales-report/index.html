@@ -27,8 +27,8 @@ button:hover{background:#fff4dd}:focus-visible{outline:3px solid var(--blue);out
 </style>
 <section id="up"><div class="wrap">
 <input type="file" id="file" accept=".xlsx,.xls" aria-label="Choose the sales Excel file">
-<label id="drop" for="file"><span><b>Put the monthly sales Excel here</b>Sales Invoice Report from the ERP. The report comes by itself. Your file stays on this computer.</span><span class="pick">Choose Excel</span></label>
-<p id="msg" role="status"></p><div id="ask" hidden></div></div></section>
+<label id="drop" for="file"><span><b>Put the monthly sales Excel here</b>Sales Invoice Report from the ERP. The report comes by itself. If Drive is connected, the data also goes to Sales MIS.</span><span class="pick">Choose Excel</span></label>
+<p id="msg" role="status"></p><p id="drv" role="status" hidden></p><div id="ask" hidden></div></div></section>
 <div class="wrap"><div class="bar" id="tools" hidden>
 <label for="month">Month</label><select id="month"></select>
 <button class="tab" id="tS" aria-pressed="true">Sales</button><button class="tab" id="tR" aria-pressed="false">Return</button><span class="sp"></span>
@@ -58,8 +58,11 @@ th:first-child,td:first-child,.l{text-align:left!important}.t td{background:var(
 <section id="edit" hidden><div class="wrap"><h2 id="eh">Your own reason</h2><p>The reason in the report is made from the figures. If you know the real reason (festival, offer, stock), write it here.</p>
 <form id="nf"><textarea id="note" aria-labelledby="eh"></textarea><div class="row"><button>Save reason</button><label for="target">Year target (₹ Cr)</label><input id="target" type="number" min="1" step="1"><button type="button" id="st">Save target</button><span id="saved" role="status"></span></div></form></div></section>
 <div class="wrap" style="padding-top:18px;padding-bottom:28px"><p>Months you add are kept only in this browser. To use them on another computer, save a backup there and load it here.</p>
-<div class="bar"><button id="bs">Save backup</button><button id="bl">Load backup</button><input type="file" id="bf" accept=".json" hidden aria-label="Backup file"><span id="bm" role="status"></span></div></div>
-<script src="store.js?v=3"></script>
+<div class="bar"><button id="bs">Save backup</button><button id="bl">Load backup</button><input type="file" id="bf" accept=".json" hidden aria-label="Backup file"><span id="bm" role="status"></span></div>
+<details id="cd"><summary style="min-height:44px;cursor:pointer;padding:10px 0">Connect Drive (only for the person who fills Sales MIS)</summary>
+<p>Paste the Web app link from Apps Script. It is kept only in this browser. Do not share it: whoever has it can add data to Sales MIS.</p>
+<form id="cf" class="bar"><label for="cu">Web app link</label><input id="cu" type="url" autocomplete="off" style="flex:1;min-width:200px;min-height:44px;padding:8px;border:1px solid var(--grey);border-radius:6px"><button>Connect</button><button type="button" id="cx" hidden>Disconnect</button></form><p id="cm" role="status"></p></details></div>
+<script src="store.js?v=4"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>{
@@ -68,7 +71,7 @@ const SITES={'CG FASHIONS':'CG Fashions','OTTO CLOTHING PVT LTD (FACTORY)':'Fact
 // same section mapping as the Help sheet of Sales MIS
 const SECS={'SHIRT':'Shirt','BOYS':'Shirt','TROUSER':'Trouser','T SHIRT':'T Shirt','ESSENTIAL':'Essential','ESSENTIAL[ATK]':'Essential','ESSENTIAL[TN]':'Essential','INNER WEAR':'Essential','ACTIVE WEAR':'Essential','ETHNIC WEAR':'Ethnic Wear','FORMAL SUIT':'Ethnic Wear','SPORTS WEAR':'Sports Wear'};
 const COLS=['SOURCE SITE','SECTION','INVOICE TYPE','INVOICE DATE','INVOICE QTY','INVOICE GROSS AMT','DEPARTMENT','CATEGORY5','INVOICE NO'];
-
+const HEAD=['Source Site','SECTION','DEPARTMENT','Category5','Invoice Type','Invoice Date','Invoice Qty','Invoice Gross Amt','Invoice No'],raw={};
 const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const cr=n=>(n/1e7).toFixed(2),inr=n=>Math.round(n).toLocaleString('en-IN'),sum=(l,k)=>l.reduce((s,x)=>s+x[k],0);
@@ -82,7 +85,7 @@ function parse(rows){
   for(let i=0;i<Math.min(12,rows.length)&&h<0;i++){const r=(rows[i]||[]).map(x=>String(x??'').trim().toUpperCase());if(r.includes('SOURCE SITE')){h=i;ix=COLS.map(c=>r.indexOf(c))}}
   if(h<0)throw Error('This is not the Sales Invoice Report. The column "Source Site" is missing.');
   const miss=COLS.filter((c,i)=>ix[i]<0);if(miss.length)throw Error('Missing columns in the Excel: '+miss.join(', '));
-  const out={};
+  const out={};for(const k in raw)delete raw[k];
   for(let j=h+1;j<rows.length;j++){
     const r=rows[j];if(!r)continue;const [s,c,t,d,q,a,dep,br,inv]=ix.map(k=>r[k]);const site=String(s??'').trim();if(!site)continue;
     let ym,day,ser=d;
@@ -92,7 +95,7 @@ function parse(rows){
     const ty=String(t).trim().toUpperCase();if(ty!=='SALES'&&ty!=='RETURN')throw Error('Unknown invoice type in Excel row '+(j+1));
     const m=out[ym]??={ym,rows:0,upto:0,qty:0,amt:0,rqty:0,ramt:0,site:{},sec:{},rsite:{},rsec:{},skip:{}};
     const sn=SITES[site],cn=SECS[String(c??'').trim().toUpperCase()];
-    if(!sn){m.skip[site]=1;continue}if(!cn){m.skip[String(c??'(blank)').trim()]=1;continue}
+    if(!sn){m.skip[site]=1;continue}(raw[ym]??=[]).push([site,c,dep,br,ty,Math.floor(ser),q,a,inv]);if(!cn){m.skip[String(c??'(blank)').trim()]=1;continue}
     m.rows++;if(day>m.upto)m.upto=day;
     const S=ty==='SALES',g=S?1:-1;m[S?'qty':'rqty']+=g*q;m[S?'amt':'ramt']+=g*a;
     for(const [o,k] of [[m[S?'site':'rsite'],sn],[m[S?'sec':'rsec'],cn]]){const e=o[k]??={n:k,q:0,a:0};e.q+=g*q;e.a+=g*a}
@@ -114,8 +117,28 @@ async function take(f){
     else await save(l);
   }catch(e){say(e.message)}
 }
+// ---------- send the same data to Drive; the Sales MIS script takes it from that folder
+let mcp=null,left=[];
+function drv(t,again){const d=$('drv');d.hidden=!t;d.textContent=t+' ';if(again){const b=document.createElement('button');b.type='button';b.textContent='Send to Drive again';b.onclick=send;d.append(b)}}
+async function send(){
+  if(!mcp?.on())return drv('');
+  drv('Drive: sending…');
+  try{
+    const big=(await mcp.listTools()).fileArgs===true;
+    while(left.length){
+      const [ym,rows]=left[0],ws=XLSX.utils.aoa_to_sheet([HEAD,...rows]),type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',name='Sales '+nm(ym)+'-'+ym.slice(0,4)+'.xlsx';
+      for(let i=1;i<=rows.length;i++){const c=ws['F'+(i+1)];if(c)c.z='dd-mm-yyyy'}
+      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Sales');
+      const opt={bookType:'xlsx',compression:true},f=big?{$file:{data:new Blob([XLSX.write(wb,{...opt,type:'array'})],{type}),name,type}}:XLSX.write(wb,{...opt,type:'base64'});
+      if(!big&&f.length>1000000)return drv('Drive: not sent. This app cannot send a file this big. Open the page in the browser at claude.ai.',true);
+      await mcp.callTool('Google Drive','create_file',{title:name,contentMimeType:type,disableConversionToGoogleType:true,base64Content:f});
+      left.shift();
+    }
+    drv('Drive: file is in the folder. Sales MIS will be filled in a few minutes, and the result will come by mail.');
+  }catch(e){drv('Drive: not sent. '+(e?.message||'Press the button to try again.'),true)}
+}
 async function save(l){
-
+  left=l.map(m=>[m.ym,raw[m.ym]]);send();
   for(const m of l){if(months[m.ym]?.note)m.note=months[m.ym].note;months[m.ym]=m}
   cur=l.map(m=>m.ym).sort().pop();draw();
   const t=l.map(m=>nm(m.ym)+' '+m.ym.slice(0,4)+': ₹'+cr(m.amt)+' Cr').join(', ');
@@ -201,7 +224,7 @@ $('st').onclick=()=>{const v=+$('target').value;if(!(v>0))return $('saved').text
     sheet('Months',[['Month','Pieces','Sales Rs Cr','Reason'],...Object.keys(months).sort().map(k=>[sh(k),months[k].qty,r(months[k].amt),why(months[k],'S')?.t||''])]);
     put(fn()+'.xlsx',new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})]))}}
 })();
-const boot=async s=>{if(s?.cur){cur=s.cur;view=s.view;drafts=s.drafts||{}}
+const boot=async s=>{(async()=>{mcp=await window.claude?.use?.('mcp').catch(()=>null)??null})();if(s?.cur){cur=s.cur;view=s.view;drafts=s.drafts||{}}
   const T=setTimeout(()=>{if(!Object.keys(months).length)$('empty').textContent='Saved months could not be loaded. You can still put an Excel in the orange box.'},10000);
   db=await (window.claude?.use?.('db')??null);
   if(!db){clearTimeout(T);if(!Object.keys(months).length)$('empty').textContent='Put an Excel in the orange box. Sign in to Claude to see and save months.';return}
