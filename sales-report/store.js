@@ -13,6 +13,20 @@ const save=async({filename,data})=>{const a=document.createElement('a');a.href=U
 window.claude={use:async n=>n==='db'?db:n==='downloads'?{save}:null};
 
 const $=i=>document.getElementById(i),say=t=>$('bm').textContent=t;
+// Past months are in months.enc, locked with AES-256. The key is only in the shared link (after #), never in this repository.
+(async()=>{
+  const inLink=/^#k-([\w-]{43})$/.exec(location.hash)?.[1];let k=inLink;
+  try{k??=localStorage.getItem(KEY+'-key')}catch{}
+  if(!k)return;
+  try{
+    const un=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+    const r=await fetch('months.enc',{cache:'no-cache'});if(!r.ok)throw 0;const b=un((await r.text()).trim());
+    const key=await crypto.subtle.importKey('raw',un(k),'AES-GCM',false,['decrypt']);
+    const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))));
+    const mine=read();for(const m in o)if(mine[m]&&!mine[m].note&&o[m].note)mine[m].note=o[m].note; // months added here stay as they are
+    write({...o,...mine});if(inLink)localStorage.setItem(KEY+'-key',k);
+  }catch{say('Past months could not be opened. Check the link and refresh.')}
+})();
 $('bs').onclick=()=>save({filename:'Otto sales backup.json',data:new Blob([JSON.stringify(read())],{type:'application/json'})});
 $('bl').onclick=()=>$('bf').click();
 const num=x=>typeof x==='number'&&isFinite(x);

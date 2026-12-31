@@ -57,7 +57,7 @@ th:first-child,td:first-child,.l{text-align:left!important}.t td{background:var(
 #edit .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#target{width:110px;min-height:44px;padding:8px;border:1px solid var(--grey);border-radius:6px;background:#fff}</style>
 <section id="edit" hidden><div class="wrap"><h2 id="eh">Your own reason</h2><p>The reason in the report is made from the figures. If you know the real reason (festival, offer, stock), write it here.</p>
 <form id="nf"><textarea id="note" aria-labelledby="eh"></textarea><div class="row"><button>Save reason</button><label for="target">Year target (₹ Cr)</label><input id="target" type="number" min="1" step="1"><button type="button" id="st">Save target</button><span id="saved" role="status"></span></div></form></div></section>
-<div class="wrap" style="padding-top:18px;padding-bottom:28px"><p>Months are kept only in this browser. To use them on another computer, save a backup there and load it here.</p>
+<div class="wrap" style="padding-top:18px;padding-bottom:28px"><p>Months you add are kept only in this browser. To use them on another computer, save a backup there and load it here.</p>
 <div class="bar"><button id="bs">Save backup</button><button id="bl">Load backup</button><input type="file" id="bf" accept=".json" hidden aria-label="Backup file"><span id="bm" role="status"></span></div></div>
 <script src="store.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -127,7 +127,7 @@ async function save(l){
 // ---------- reasons made from the figures
 function why(m,k){
   const p=months[add(m.ym,-1)],A=k==='S'?'amt':'ramt',Q=k==='S'?'qty':'rqty',G=k==='S'?'sec':'rsec';
-  if(!p||p[A]==null||m[A]==null||(k==='R'&&!p.rsec))return null;
+  if(!p||p[A]==null||m[A]==null)return null;
   const d=m[A]-p[A],up=d>=0,o={d,up};let t='';
   if(m[G]&&p[G]){const all=[...new Set([...m[G],...p[G]].map(x=>x.n))].map(n=>({n,d:(m[G].find(x=>x.n===n)?.a||0)-(p[G].find(x=>x.n===n)?.a||0)})).filter(x=>up?x.d>0:x.d<0).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,2);
     t=(up?'UP':'DOWN')+' mainly from '+all.map(x=>x.n+' ('+(up?'+':'-')+'₹'+cr(Math.abs(x.d))+' Cr)').join(' and ')+'. '}
@@ -138,9 +138,9 @@ const chg=(o,k)=>o?`<span class="${o.up===(k==='S')?'up':'dn'}">${o.up?'▲':'�
 const kpi=l=>'<div class="kpi">'+l.map(([a,b,c])=>`<div><b>${a}</b><strong>${b}</strong><span>${c}</span></div>`).join('')+'</div>';
 const hb=(ti,l,col,f)=>{const mx=Math.max(...l.map(x=>x.v),.0001);return `<div class="box"><h2>${ti}</h2>`+l.map(x=>`<div class="hb"><span>${esc(x.n)}</span><span><i style="width:${(x.v/mx*68).toFixed(1)}%;background:${col}"></i><b>${f(x.v)}</b></span></div>`).join('')+'</div>'};
 function trend(k){
-  const l=[];for(let i=11;i>=0;i--){const y=add(cur,-i),v=months[y]?.[k==='S'?'amt':'ramt'];if(v!=null)l.push([y,v])}
-  const mx=Math.max(...l.map(x=>x[1]));
-  return `<div class="box" style="margin-top:20px"><h2>Month wise ${k==='S'?'sales':'return'} (₹ Cr), last 3 months in orange</h2><div class="scroll"><div class="vb">`+l.map(([y,v])=>`<div><b>${cr(v)}</b><i style="height:${(v/mx*170).toFixed(0)}px;background:${y>add(cur,-3)?'#ff9900':'#666'}"></i>${sh(y)}</div>`).join('')+'</div></div></div>';
+  const l=[];for(let i=11;i>=0;i--){const y=add(cur,-i);l.push([y,months[y]?.[k==='S'?'amt':'ramt']??null])}
+  const mx=Math.max(...l.map(x=>x[1]||0),1);
+  return `<div class="box" style="margin-top:20px"><h2>Month wise ${k==='S'?'sales':'return'} (₹ Cr), last 3 months in orange</h2><div class="scroll"><div class="vb">`+l.map(([y,v])=>`<div>${v==null?'<span style="color:#777">no data</span>':`<b>${cr(v)}</b>`}<i style="height:${v==null?0:Math.max(1,v/mx*170).toFixed(0)}px;background:${y>add(cur,-3)?'#ff9900':'#666'}"></i>${sh(y)}</div>`).join('')+'</div></div></div>';
 }
 function reasons(k){
   const l=[2,1,0].map(i=>months[add(cur,-i)]).filter(m=>m&&why(m,k));
@@ -150,7 +150,7 @@ function reasons(k){
 function draw(){
   const ks=Object.keys(months).sort().reverse(),full=ks.filter(k=>months[k].site);
   $('tools').hidden=!full.length;$('rep').hidden=!full.length;$('edit').hidden=!full.length||view!=='S';$('empty').hidden=!!full.length;
-  if(!full.length){$('empty').textContent='No month in this browser yet. Put an Excel in the orange box, or press Load backup at the bottom.';return}
+  if(!full.length){$('empty').textContent='No month in this browser yet. Put an Excel in the orange box, or open the full link that has the key.';return}
   if(!full.includes(cur))cur=full[0];
   $('month').innerHTML=full.map(k=>`<option value="${k}">${nm(k)} ${k.slice(0,4)}</option>`).join('');$('month').value=cur;
   $('tS').setAttribute('aria-pressed',view==='S');$('tR').setAttribute('aria-pressed',view==='R');
