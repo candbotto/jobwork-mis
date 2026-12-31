@@ -10,6 +10,7 @@ const db={
   doc:p=>({set:async d=>write({...read(),[p]:d}),onSnapshot(f){const g=()=>f(snap(p));subs.push(g);g()}})
 };
 const save=async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+addEventListener('hashchange',()=>{if(location.hash.startsWith('#k-'))location.reload()});
 window.claude={use:async n=>n==='db'?db:n==='downloads'?{save}:null};
 
 const $=i=>document.getElementById(i),say=t=>$('bm').textContent=t;
