@@ -60,7 +60,7 @@ th:first-child,td:first-child,.l{text-align:left!important}.t td{background:var(
 <div class="wrap own" style="padding-top:18px;padding-bottom:28px" hidden><p>Everyone with the report link sees the months, reasons and target you save here. Keep a backup now and then.</p>
 <div class="bar"><button id="bs">Save backup</button><button id="bl">Load backup</button><input type="file" id="bf" accept=".json" hidden aria-label="Backup file"><span id="bm" role="status"></span></div>
 </div>
-<script src="store.js?v=5"></script>
+<script src="store.js?v=6"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>{
@@ -132,7 +132,7 @@ async function send(){
       await mcp.callTool('Google Drive','create_file',{title:name,contentMimeType:type,disableConversionToGoogleType:true,base64Content:f});
       left.shift();
     }
-    drv('Drive: file is in the folder. Sales MIS will be filled in a few minutes, and the result will come by mail.');
+    drv('Drive: data received. Sales MIS will be filled by itself tonight, between 8 and 9 PM, and the result will come by mail.');
   }catch(e){drv('Drive: not sent. '+(e?.message||'Press the button to try again.'),true)}
 }
 async function save(l){

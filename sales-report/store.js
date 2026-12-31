@@ -1,8 +1,8 @@
 // Report data for everyone with the link.
-// APP is the owner's Apps Script. It gives only encrypted text, and takes data only with the owner's upload key.
+// APP is a small Cloudflare Worker. It gives only encrypted text, and takes data only with the owner's upload key.
 // The view key and the upload key are only in the shared links (after #), never in this repository.
 {
-const APP='';
+const APP='https://otto-sales-report.candb-otms.workers.dev';
 const KEY='otto-sales-report',subs=[];
 const ls={get:k=>{try{return localStorage.getItem(KEY+k)||''}catch{return ''}},set:(k,v)=>{try{v?localStorage.setItem(KEY+k,v):localStorage.removeItem(KEY+k)}catch{}}};
 const hash=/^#k-([\w-]{43})(?:\.([\w-]{43}))?$/.exec(location.hash);
@@ -27,8 +27,8 @@ const open_=async t=>{const b=un(t.trim());return JSON.parse(new TextDecoder().d
 const lock=async o=>{const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(),new TextEncoder().encode(JSON.stringify(o))));const b=new Uint8Array(12+c.length);b.set(iv);b.set(c,12);return b64(b)};
 const talk=async body=>{
   if(!APP)throw Error('Drive is not connected to this page yet.');
-  let r;try{r=await fetch(APP,body?{method:'POST',body:JSON.stringify({key:UP,...body})}:{});r=await r.json()}catch{throw Error('Google did not answer. Check the internet and try again.')}
-  if(!r.ok)throw Error(r.error||'Google refused the data.');return r};
+  let r;try{r=await fetch(APP,body?{method:'POST',body:JSON.stringify({key:UP,...body})}:{});r=await r.json()}catch{throw Error('The server did not answer. Check the internet and try again.')}
+  if(!r.ok)throw Error(r.error||'The server refused the data.');return r};
 
 // everyone: newest data. The owner's own unsent changes are never overwritten.
 (async()=>{
