@@ -1,48 +1,54 @@
-// Keeps the months in this browser only. Only when Drive is connected (bottom of the page) is the sales data sent, to that Apps Script.
+// Report data for everyone with the link.
+// APP is the owner's Apps Script. It gives only encrypted text, and takes data only with the owner's upload key.
+// The view key and the upload key are only in the shared links (after #), never in this repository.
 {
+const APP='';
 const KEY='otto-sales-report',subs=[];
-const read=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return {}}};
-const snap=p=>{const d=read()[p];return {id:p.split('/')[1],exists:!!d,data:()=>d}};
-const list=c=>({docs:Object.keys(read()).filter(k=>k.startsWith(c+'/')).map(snap)});
-const write=o=>{localStorage.setItem(KEY,JSON.stringify(o));subs.forEach(f=>f())};
-const db={
-  collection:c=>({onSnapshot(f){const g=()=>f(list(c));subs.push(g);g()}}),
-  doc:p=>({set:async d=>write({...read(),[p]:d}),onSnapshot(f){const g=()=>f(snap(p));subs.push(g);g()}})
-};
-const save=async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
-// Drive: the Web app link is a secret of the person who fills Sales MIS. It is never in this repository.
-const CK=KEY+'-drive',link=()=>{try{return localStorage.getItem(CK)||''}catch{return ''}};
-const talk=async(u,body)=>{let r;try{r=await fetch(u,body?{method:'POST',body:JSON.stringify(body)}:{});r=await r.json()}catch{throw Error('Google did not answer. In Apps Script > Deploy, "Who has access" must be "Anyone".')}if(!r.ok)throw Error(r.error||'Google refused the file.');return r};
-const b64=async f=>{const b=new Uint8Array(await f.arrayBuffer());let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(t)};
-const mcp={on:()=>!!link(),listTools:async()=>({fileArgs:true}),callTool:async(s,n,i)=>talk(link(),{name:i.title,data:await b64(i.base64Content.$file.data)})};
+const ls={get:k=>{try{return localStorage.getItem(KEY+k)||''}catch{return ''}},set:(k,v)=>{try{v?localStorage.setItem(KEY+k,v):localStorage.removeItem(KEY+k)}catch{}}};
+const hash=/^#k-([\w-]{43})(?:\.([\w-]{43}))?$/.exec(location.hash);
+if(hash){ls.set('-key',hash[1]);if(hash[2]){ls.set('-up',hash[2]);history.replaceState(null,'',location.pathname+location.search+'#k-'+hash[1])}}
+const VIEW=hash?.[1]||ls.get('-key'),UP=ls.get('-up');
+window.OWNER=!!UP;if(UP)document.querySelectorAll('.own').forEach(e=>e.hidden=false);
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#k-'))location.reload()});
-window.claude={use:async n=>n==='db'?db:n==='downloads'?{save}:n==='mcp'?mcp:null};
+
+let mem={};try{mem=JSON.parse(ls.get(''))||{}}catch{}
+const write=o=>{mem=o;ls.set('',JSON.stringify(o));subs.forEach(f=>f())};
+const snap=p=>{const d=mem[p];return {id:p.split('/')[1],exists:!!d,data:()=>d}};
+const list=c=>({docs:Object.keys(mem).filter(k=>k.startsWith(c+'/')).map(snap)});
+const sub=(f,g)=>{const h=()=>f(g());subs.push(h);h()};
+const db={collection:c=>({onSnapshot:f=>sub(f,()=>list(c))}),doc:p=>({set:async d=>{ls.set('-dirty','1');write({...mem,[p]:d});push()},onSnapshot:f=>sub(f,()=>snap(p))})};
+const save=async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
 
 const $=i=>document.getElementById(i),say=t=>$('bm').textContent=t;
-// Past months are in months.enc, locked with AES-256. The key is only in the shared link (after #), never in this repository.
+const un=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const b64=b=>{let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(t)};
+const aes=()=>crypto.subtle.importKey('raw',un(VIEW),'AES-GCM',false,['encrypt','decrypt']);
+const open_=async t=>{const b=un(t.trim());return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},await aes(),b.slice(12))))};
+const lock=async o=>{const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(),new TextEncoder().encode(JSON.stringify(o))));const b=new Uint8Array(12+c.length);b.set(iv);b.set(c,12);return b64(b)};
+const talk=async body=>{
+  if(!APP)throw Error('Drive is not connected to this page yet.');
+  let r;try{r=await fetch(APP,body?{method:'POST',body:JSON.stringify({key:UP,...body})}:{});r=await r.json()}catch{throw Error('Google did not answer. Check the internet and try again.')}
+  if(!r.ok)throw Error(r.error||'Google refused the data.');return r};
+
+// everyone: newest data. The owner's own unsent changes are never overwritten.
 (async()=>{
-  const inLink=/^#k-([\w-]{43})$/.exec(location.hash)?.[1];let k=inLink;
-  try{k??=localStorage.getItem(KEY+'-key')}catch{}
-  if(!k)return;
-  try{
-    const un=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-    const r=await fetch('months.enc',{cache:'no-cache'});if(!r.ok)throw 0;const b=un((await r.text()).trim());
-    const key=await crypto.subtle.importKey('raw',un(k),'AES-GCM',false,['decrypt']);
-    const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))));
-    const mine=read();for(const m in o)if(mine[m]&&!mine[m].note&&o[m].note)mine[m].note=o[m].note; // months added here stay as they are
-    write({...o,...mine});if(inLink)localStorage.setItem(KEY+'-key',k);
-  }catch{say('Past months could not be opened. Check the link and refresh.')}
+  if(!VIEW)return;
+  const take=o=>{write(ls.get('-dirty')?{...o,...mem}:{...mem,...o})};
+  try{const r=await fetch('months.enc',{cache:'no-cache'});if(r.ok){const o=await open_(await r.text());write({...o,...mem})}}catch{$('empty').textContent='The report could not be opened. Check that the link is complete.'}
+  if(APP)try{const r=await talk();if(r.enc)take(await open_(r.enc));if(ls.get('-dirty'))push()}catch{}
 })();
-$('bs').onclick=()=>save({filename:'Otto sales backup.json',data:new Blob([JSON.stringify(read())],{type:'application/json'})});
+
+// owner: send the locked report data so that everyone sees it
+let timer=0;
+function push(){if(!UP||!APP||!VIEW)return;clearTimeout(timer);timer=setTimeout(async()=>{const now=JSON.stringify(mem);try{await talk({enc:await lock(mem)});if(JSON.stringify(mem)===now)ls.set('-dirty','');say('Everyone can see the latest report now.')}catch(e){say('Saved here, but not sent to the others. '+e.message)}},800)}
+const mcp={on:()=>!!UP,listTools:async()=>({fileArgs:true}),callTool:async(s,n,i)=>talk({name:i.title,data:b64(new Uint8Array(await i.base64Content.$file.data.arrayBuffer()))})};
+window.claude={use:async n=>n==='db'?db:n==='downloads'?{save}:n==='mcp'?mcp:null};
+
+$('bs').onclick=()=>save({filename:'Otto sales backup.json',data:new Blob([JSON.stringify(mem)],{type:'application/json'})});
 $('bl').onclick=()=>$('bf').click();
-const cs=t=>$('cm').textContent=t,cr=()=>{$('cx').hidden=!link();if(link())cs('Drive is connected in this browser.')};cr();
-$('cf').onsubmit=async e=>{e.preventDefault();const u=$('cu').value.trim();
-  if(!/^https:\/\/script\.google\.com\/(a\/)?macros\/([\w.-]+\/)?s\/[\w-]+\/exec$/.test(u))return cs('This is not a Web app link. It starts with https://script.google.com/macros/ and ends with /exec');
-  cs('Checking…');try{if(!(await talk(u)).ready)throw Error('This link is not our script.');localStorage.setItem(CK,u);$('cu').value='';cr()}catch(x){cs('Not connected. '+x.message)}};
-$('cx').onclick=()=>{localStorage.removeItem(CK);cr();cs('Disconnected.')};
 const num=x=>typeof x==='number'&&isFinite(x);
 const good=(k,d)=>/^settings\/main$/.test(k)?num(d?.target):/^months\/\d{4}-(0[1-9]|1[0-2])$/.test(k)&&num(d?.amt)&&num(d?.qty)&&d.ym===k.slice(7);
 $('bf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const o=JSON.parse(await f.text()),ks=Object.keys(o);if(!ks.length||!ks.every(k=>good(k,o[k])))throw 0;write({...read(),...o});say(ks.filter(k=>k.startsWith('months/')).length+' months loaded.')}
+  try{const o=JSON.parse(await f.text()),ks=Object.keys(o);if(!ks.length||!ks.every(k=>good(k,o[k])))throw 0;ls.set('-dirty','1');write({...mem,...o});push();say(ks.filter(k=>k.startsWith('months/')).length+' months loaded.')}
   catch{say('This is not a backup file of this page. Nothing changed.')}};
 }

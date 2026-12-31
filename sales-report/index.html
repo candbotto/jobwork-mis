@@ -25,9 +25,9 @@ button:hover{background:#fff4dd}:focus-visible{outline:3px solid var(--blue);out
 .bar .sp{flex:1}.tab[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
 @media(max-width:560px){#drop{grid-template-columns:1fr}.bar .sp{display:none}}
 </style>
-<section id="up"><div class="wrap">
+<section id="up" class="own" hidden><div class="wrap">
 <input type="file" id="file" accept=".xlsx,.xls" aria-label="Choose the sales Excel file">
-<label id="drop" for="file"><span><b>Put the monthly sales Excel here</b>Sales Invoice Report from the ERP. The report comes by itself. If Drive is connected, the data also goes to Sales MIS.</span><span class="pick">Choose Excel</span></label>
+<label id="drop" for="file"><span><b>Put the monthly sales Excel here</b>Sales Invoice Report from the ERP. The report comes by itself. The data goes to Drive (Sales MIS), and everyone sees the new report.</span><span class="pick">Choose Excel</span></label>
 <p id="msg" role="status"></p><p id="drv" role="status" hidden></p><div id="ask" hidden></div></div></section>
 <div class="wrap"><div class="bar" id="tools" hidden>
 <label for="month">Month</label><select id="month"></select>
@@ -57,12 +57,10 @@ th:first-child,td:first-child,.l{text-align:left!important}.t td{background:var(
 #edit .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#target{width:110px;min-height:44px;padding:8px;border:1px solid var(--grey);border-radius:6px;background:#fff}</style>
 <section id="edit" hidden><div class="wrap"><h2 id="eh">Your own reason</h2><p>The reason in the report is made from the figures. If you know the real reason (festival, offer, stock), write it here.</p>
 <form id="nf"><textarea id="note" aria-labelledby="eh"></textarea><div class="row"><button>Save reason</button><label for="target">Year target (₹ Cr)</label><input id="target" type="number" min="1" step="1"><button type="button" id="st">Save target</button><span id="saved" role="status"></span></div></form></div></section>
-<div class="wrap" style="padding-top:18px;padding-bottom:28px"><p>Months you add are kept only in this browser. To use them on another computer, save a backup there and load it here.</p>
+<div class="wrap own" style="padding-top:18px;padding-bottom:28px" hidden><p>Everyone with the report link sees the months, reasons and target you save here. Keep a backup now and then.</p>
 <div class="bar"><button id="bs">Save backup</button><button id="bl">Load backup</button><input type="file" id="bf" accept=".json" hidden aria-label="Backup file"><span id="bm" role="status"></span></div>
-<details id="cd"><summary style="min-height:44px;cursor:pointer;padding:10px 0">Connect Drive (only for the person who fills Sales MIS)</summary>
-<p>Paste the Web app link from Apps Script. It is kept only in this browser. Do not share it: whoever has it can add data to Sales MIS.</p>
-<form id="cf" class="bar"><label for="cu">Web app link</label><input id="cu" type="url" autocomplete="off" style="flex:1;min-width:200px;min-height:44px;padding:8px;border:1px solid var(--grey);border-radius:6px"><button>Connect</button><button type="button" id="cx" hidden>Disconnect</button></form><p id="cm" role="status"></p></details></div>
-<script src="store.js?v=4"></script>
+</div>
+<script src="store.js?v=5"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>{
@@ -76,7 +74,7 @@ const MN=['January','February','March','April','May','June','July','August','Sep
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const cr=n=>(n/1e7).toFixed(2),inr=n=>Math.round(n).toLocaleString('en-IN'),sum=(l,k)=>l.reduce((s,x)=>s+x[k],0);
 const nm=ym=>MN[+ym.slice(5)-1],sh=ym=>nm(ym).slice(0,3)+'-'+ym.slice(2,4),add=(ym,n)=>{const t=+ym.slice(0,4)*12+ +ym.slice(5)-1+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')};
-let db=null,months={},cur='',view='S',target=500,drafts={};
+let picked=false,db=null,months={},cur='',view='S',target=500,drafts={};
 const say=t=>$('msg').textContent=t;
 
 // ---------- read the Excel
@@ -140,10 +138,10 @@ async function send(){
 async function save(l){
   left=l.map(m=>[m.ym,raw[m.ym]]);send();
   for(const m of l){if(months[m.ym]?.note)m.note=months[m.ym].note;months[m.ym]=m}
-  cur=l.map(m=>m.ym).sort().pop();draw();
+  cur=l.map(m=>m.ym).sort().pop();picked=true;draw();
   const t=l.map(m=>nm(m.ym)+' '+m.ym.slice(0,4)+': ₹'+cr(m.amt)+' Cr').join(', ');
   if(!db)return say(t+'. Report is ready, but it is not saved because you are not signed in.');
-  try{for(const m of l)await db.doc('months/'+m.ym).set(m);say(t+'. Report is ready and saved in this browser.')}
+  try{for(const m of l)await db.doc('months/'+m.ym).set(m);say(t+'. Report is ready.')}
   catch(e){say(t+'. Report is ready, but saving failed. Put the Excel again to retry.')}
 }
 
@@ -172,9 +170,9 @@ function reasons(k){
 }
 function draw(){
   const ks=Object.keys(months).sort().reverse(),full=ks.filter(k=>months[k].site);
-  $('tools').hidden=!full.length;$('rep').hidden=!full.length;$('edit').hidden=!full.length||view!=='S';$('empty').hidden=!!full.length;
-  if(!full.length){$('empty').textContent='No month in this browser yet. Put an Excel in the orange box, or open the full link that has the key.';return}
-  if(!full.includes(cur))cur=full[0];
+  $('tools').hidden=!full.length;$('rep').hidden=!full.length;$('edit').hidden=!full.length||view!=='S'||!window.OWNER;$('empty').hidden=!!full.length;
+  if(!full.length){$('empty').textContent='No report to show. Open the full report link that was shared with you.';return}
+  if(!picked||!full.includes(cur))cur=full[0];
   $('month').innerHTML=full.map(k=>`<option value="${k}">${nm(k)} ${k.slice(0,4)}</option>`).join('');$('month').value=cur;
   $('tS').setAttribute('aria-pressed',view==='S');$('tR').setAttribute('aria-pressed',view==='R');
   const m=months[cur],N=nm(cur),pm=nm(add(cur,-1)),S=view==='S',w=why(m,view),p=months[add(cur,-1)];
@@ -208,7 +206,7 @@ function draw(){
 $('file').onchange=e=>{take(e.target.files[0]);e.target.value=''};
 const D=$('drop');for(const t of ['dragenter','dragover'])addEventListener(t,e=>{e.preventDefault();D.classList.add('on')});
 addEventListener('dragleave',e=>{if(!e.relatedTarget)D.classList.remove('on')});addEventListener('drop',e=>{e.preventDefault();D.classList.remove('on');take(e.dataTransfer.files[0])});
-$('month').onchange=e=>{cur=e.target.value;draw()};$('tS').onclick=()=>{view='S';draw()};$('tR').onclick=()=>{view='R';draw()};
+$('month').onchange=e=>{picked=true;cur=e.target.value;draw()};$('tS').onclick=()=>{view='S';draw()};$('tR').onclick=()=>{view='R';draw()};
 $('note').oninput=e=>drafts[cur]=e.target.value;
 const ok=async(f,t)=>{if(!db)return $('saved').textContent='Sign in to save.';try{await f();$('saved').textContent=t}catch{$('saved').textContent='Not saved. Try again.'}};
 $('nf').onsubmit=e=>{e.preventDefault();const k=cur,v=$('note').value.trim();ok(async()=>{const d={...months[k],note:v};await db.doc('months/'+k).set(d);months[k]=d;delete drafts[k];draw()},v?'Reason saved.':'Reason removed. The automatic one is shown.')};
