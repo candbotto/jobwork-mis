@@ -132,7 +132,7 @@ async function send(){
       await mcp.callTool('Google Drive','create_file',{title:name,contentMimeType:type,disableConversionToGoogleType:true,base64Content:f});
       left.shift();
     }
-    drv('Drive: data received. Sales MIS will be filled by itself tonight, between 8 and 9 PM, and the result will come by mail.');
+    drv('Drive: data received. Sales MIS will be filled by itself on the next 5th, between 8 and 9 PM, and the result will come by mail.');
   }catch(e){drv('Drive: not sent. '+(e?.message||'Press the button to try again.'),true)}
 }
 async function save(l){
